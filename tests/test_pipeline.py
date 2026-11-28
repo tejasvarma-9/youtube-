@@ -142,6 +142,25 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(fast[-1]["end"], 181.0)
         self.assertEqual(sum(len(s["sentences"]) for s in fast), 45)
 
+    def test_no_answer_rejection_is_asked_again(self):
+        from pipeline import s11_shorts as sh
+        from pipeline.common import Video
+        d = config.OUT / "zz-test-noanswer"
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+        try:
+            (d / "script.txt").write_text("Fees.")
+            (d / "metadata.json").write_text(json.dumps({"title": "T"}))
+            item = {"hook_text": "H", "title": "T", "description_intro": "D", "sentences": [1], "seconds": 30, "text": "Fees."}
+            item["review"] = {"verdict": "REJECT", "problems": [sh.NO_ANSWER], "key": sh._review_key(item), "sentences": [1]}
+            plan = {"shorts": [item]}
+            with mock.patch.object(sh.llm, "ask", return_value='===JSON===\n{"reviews": [{"short": 1, "verdict": "PASS", "problems": []}]}\n===END===') as ask:
+                sh.review(Video("zz-test-noanswer"), plan)
+                self.assertEqual(ask.call_count, 1)
+            self.assertEqual(plan["shorts"][0]["review"]["verdict"], "PASS")
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
     def test_caption_chunks(self):
         chunks = caption_chunks("A vending machine in a busy hospital hallway can quietly earn more than you think.")
         self.assertTrue(all(len(c) <= 45 for c in chunks))

@@ -225,6 +225,9 @@ def written_problems(label: str, text: str, hook: str, title: str, intro: str, q
     return problems
 
 
+NO_ANSWER = "The reviewer gave no answer for this Short."  # not a real verdict, so it is asked again, never kept
+
+
 def _review_key(item: dict) -> str:
     fields = [item["hook_text"], item["title"], item["description_intro"], item["sentences"]]
     if item.get("opening_question"):  # plans from before spoken questions keep their keys
@@ -245,7 +248,8 @@ def review(video: Video, plan: dict, stub: bool = False) -> None:
         # a rejected Short stays rejected until its sentences change (or --replan), rather than being asked again.
         todo = [(n, it) for n, it in enumerate(plan["shorts"], start=1)
                 if it.get("review", {}).get("key") != _review_key(it)
-                and not (it.get("review", {}).get("verdict") == "REJECT" and it["review"].get("sentences", it["sentences"]) == it["sentences"])]
+                and not (it.get("review", {}).get("verdict") == "REJECT" and it["review"].get("sentences", it["sentences"]) == it["sentences"]
+                         and it["review"].get("problems") != [NO_ANSWER])]
         if not todo:
             return
         blocks = []
@@ -259,7 +263,7 @@ def review(video: Video, plan: dict, stub: bool = False) -> None:
         video.path("shorts", "raw", f"review_answer_{attempt}.md").write_text(answer)
         got = {int(r.get("short", 0)): r for r in extract_json(answer).get("reviews", []) if isinstance(r, dict)}
         for n, it in todo:
-            r = got.get(n, {"verdict": "REJECT", "problems": ["The reviewer gave no answer for this Short."]})
+            r = got.get(n, {"verdict": "REJECT", "problems": [NO_ANSWER]})
             verdict = str(r.get("verdict", "")).upper()
             problems = [str(p) for p in r.get("problems", [])]
             if verdict == "FIX" and attempt == 1:
