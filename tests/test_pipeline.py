@@ -120,6 +120,41 @@ class LintTests(unittest.TestCase):
         self.assertTrue(validate_chapters(ok[:2], 200))
 
 
+class RetentionLintTests(unittest.TestCase):
+    OUTRO = "If this was useful, like the video, subscribe to Who Pays Who, and tell me in the comments which business I should break down next."
+    INTRO = "Membership fees are tiny. So who really pays for the cheap prices? Welcome to Who Pays Who, where we follow the money."
+
+    def _filler(self, n_words):
+        return " ".join(["plain"] * n_words) + "."
+
+    def _warnings(self, paras, prefix):
+        return [w for w in lint_script("\n\n".join(paras), "")["warnings"] if w.startswith(prefix)]
+
+    def test_long_stretch_with_nothing_open_is_flagged(self):
+        flat = [self.INTRO] + [self._filler(60)] * 8 + ["The answer is the card.", self.OUTRO]
+        msgs = self._warnings(flat, "Open loop")
+        self.assertTrue(msgs)
+        self.assertIn("no open question", msgs[0])
+
+    def test_a_question_every_so_often_keeps_the_loop_open(self):
+        paras = [self.INTRO] + [self._filler(40) + " But who pays for that?"] * 8 + ["The answer is the card.", self.OUTRO]
+        self.assertFalse(self._warnings(paras, "Open loop"))
+
+    def test_near_duplicate_sentences_are_flagged_as_filler(self):
+        dup = "Most of the profit comes from the membership fee and not from the shelves."
+        paras = [self.INTRO, dup + " " + self._filler(50) + " " + dup.replace("Most of", "Nearly all of"), self._filler(60) + " Will it last?"]
+        paras += [self._filler(60) + " Why?", self._filler(60) + " How?", "The answer is the card.", self.OUTRO]
+        self.assertTrue(self._warnings(paras, "Filler"))
+
+    def test_a_recap_paragraph_is_flagged(self):
+        paras = [self.INTRO] + [self._filler(40) + " But who pays for that?"] * 7
+        paras += ["Here is the recap. The fee pays for the prices, and the card is the profit.", "So what is next? My video on Costco shows the same trick.", self.OUTRO]
+        msgs = self._warnings(paras, "Filler")
+        self.assertTrue(any("recap" in m for m in msgs))
+        no_recap = paras[:-3] + ["So the card is the profit.", paras[-2], paras[-1]]
+        self.assertFalse(any("recap" in m for m in self._warnings(no_recap, "Filler")))
+
+
 class TimingTests(unittest.TestCase):
     def test_shots_cover_whole_video_and_respect_minimum(self):
         sents = [{"i": i + 1, "paragraph": i // 4, "text": "x", "start": i * 3.0, "end": i * 3.0 + 2.8} for i in range(40)]
@@ -509,6 +544,35 @@ class StubEndToEnd(unittest.TestCase):
         (d / "script.txt").write_text(script.replace("vending", "snack", 1))
         self.assertEqual(cli.main(["--stub", "metadata", self.slug]), 0)
         self.assertEqual(json.loads((d / "metadata.json").read_text())["thumbnail_text"], "MY OWN TEXT")
+
+    def test_one_fixed_setting_goes_into_the_pictures_set_in_it(self):
+        from pipeline import s5_images
+        self.assertEqual(cli.main(["--stub", "new", "How vending machines make money", "--slug", self.slug, "--run"]), 0)
+        d = config.OUT / self.slug
+        data = json.loads((d / "shots.json").read_text())
+        setting = data["setting"]
+        self.assertTrue(setting)
+        self.assertEqual((d / "setting.txt").read_text().strip(), setting)
+        drawn = [s for s in data["shots"] if not s.get("card")]
+        self.assertTrue(drawn)
+        for s in drawn:
+            self.assertEqual(s["setting"], setting)
+            self.assertIn(setting, s5_images._prompt(s))
+        # A shot with no setting gets the plain scene and style, as before.
+        plain = dict(drawn[0]); plain.pop("setting")
+        self.assertNotIn("Setting (", s5_images._prompt(plain))
+        # A hand-edited setting.txt survives a re-run of the shots stage and reaches the shots set in the place.
+        (d / "setting.txt").write_text("A long plain aisle with tall grey shelves and one big glass door, bright overhead light.\n")
+        self.assertEqual(cli.main(["--stub", "shots", self.slug]), 0)
+        data = json.loads((d / "shots.json").read_text())
+        self.assertIn("long plain aisle", data["setting"])
+        self.assertTrue(all("long plain aisle" in s5_images._prompt(s) for s in data["shots"] if not s.get("card")))
+        # brief.json wins over the file.
+        brief = json.loads((d / "brief.json").read_text())
+        brief["setting"] = "A round hotel reception desk with a brass bell and one tall palm."
+        (d / "brief.json").write_text(json.dumps(brief))
+        self.assertEqual(cli.main(["--stub", "shots", self.slug]), 0)
+        self.assertIn("round hotel reception", json.loads((d / "shots.json").read_text())["setting"])
 
     def test_auto_producer_and_quality_gate(self):
         code = cli.main(["--stub", "auto", "How vending machines make money", "--slug", self.slug])

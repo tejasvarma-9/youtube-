@@ -119,11 +119,64 @@ def _hooks(script: str) -> list[str]:
             middle.append(p)
         seen += w
     if middle and not any(HOOK_CUE.search(p) for p in middle):
-        out.append("Hook: nothing around the halfway mark opens a new question or teases what is coming; add a middle hook.")
+        out.append("Hook: nothing around the halfway mark opens a new question or teases what is coming; add a middle hook: a real change, such as a new party in the money flow or a number that reverses what the viewer assumed.")
     if not HOOK_CUE.search(paragraphs[-2]):
         out.append("Hook: the paragraph before the final subscribe line should end with a hook (a last question or a pointer to the next video).")
     if not re.search(r"\bvideo\b", paragraphs[-2], re.I):
         out.append("Ending: the paragraph before the subscribe line should point to one specific earlier video by name (see Published videos in voice.md); the end screen shows the same video.")
+    return out
+
+
+# A question mark or a phrase that keeps something unresolved. A rough cue, not a judgment: it finds long stretches
+# with nothing open, it cannot tell whether a question is a good one.
+OPEN_LOOP = re.compile(r"\?|\b(until|unless|not yet|what happens|nobody knows|no one knows|the real (?:question|answer|catch|cost)|the catch|and then|that is when|but then|next)\b", re.I)
+RECAP = re.compile(r"^\s*(here is the recap|here'?s the recap|to recap|let'?s recap|in recap|to sum up|in summary|to summarize|so, to summarize)\b", re.I)
+OPEN_LOOP_GAP_WORDS = 250     # about 80 seconds at the narrator's pace
+
+
+def _retention(script: str) -> list[str]:
+    """Warnings for the retention rules in voice.md: an open loop at all times, no filler, no recap."""
+    out = []
+    paragraphs = [p for p in script.split("\n\n") if p.strip()]
+    if len(paragraphs) < 4 or word_count(script) < 300:
+        return out
+    body = paragraphs[:-1]  # the last paragraph is the subscribe line
+
+    # 1. A long stretch with nothing open.
+    sentences = [s for p in body for s in re.split(r"(?<=[.!?])\s+", " ".join(p.split())) if s]
+    pos, last_cue, gaps = 0, 0, []
+    for s in sentences:
+        n = len(s.split())
+        if OPEN_LOOP.search(s):
+            last_cue = pos + n
+        elif pos + n - last_cue > OPEN_LOOP_GAP_WORDS and (not gaps or pos - gaps[-1] > OPEN_LOOP_GAP_WORDS):
+            gaps.append(pos)
+        pos += n
+    total = max(pos, 1)
+    for start in gaps[:2]:
+        if start < 0.9 * total:  # the closing stretch may rightly close loops instead of opening them
+            out.append(f"Open loop: about {start / 180:.1f} minutes in, roughly {OPEN_LOOP_GAP_WORDS} words go by with no open question or teaser. "
+                       "Each answer should open the next question (see Retention rules in voice.md).")
+
+    # 2. Near-duplicate sentences: filler that restates a point already made.
+    # Two sentences with the same wording but different numbers are a worked example in parallel, not filler.
+    toks = [(s, set(re.findall(r"[a-z']+", s.lower())), set(re.findall(r"\d[\d,.]*", s))) for s in sentences if len(s.split()) >= 7]
+    seen = 0
+    for i, (s, a, na) in enumerate(toks):
+        for _, b, nb in toks[max(0, i - 6):i]:
+            if a and b and na == nb and len(a & b) / len(a | b) >= 0.75:
+                out.append(f"Filler: \"{' '.join(s.split()[:10])}...\" nearly repeats an earlier sentence; cut it or give it something new.")
+                seen += 1
+                break
+        if seen >= 3:
+            break
+
+    # 3. A recap repeats what the viewer just heard; the closing answer is enough.
+    for p in body[-6:]:
+        if RECAP.search(p):
+            out.append(f"Filler: the paragraph starting \"{' '.join(p.split()[:6])}...\" is a recap of what was just covered. "
+                       "Cut it, or fold the one new link into the closing answer, and end sooner.")
+            break
     return out
 
 
@@ -161,6 +214,7 @@ def lint_script(script: str, facts: str) -> dict:
     errors += opening_errors + _outro(script)
     warnings += opening_warnings
     warnings += _hooks(script)
+    warnings += _retention(script)
 
     fact_numbers = _numbers(facts)
     missing = sorted(_numbers(script) - fact_numbers, key=lambda s: float(s) if s.replace(".", "").isdigit() else 0)

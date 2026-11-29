@@ -236,6 +236,8 @@ To change one image, edit its `scene` in `shots.json`, delete `images/shot_NNN.p
 python -m pipeline run how-costco-makes-money --from images
 ```
 
+**One fixed place per video.** When a video keeps returning to one physical place (the warehouse, the hotel lobby, a bank branch), the shot writer also writes one `setting` (layout, two or three fixed props, lighting; no people, no words, no colour) and marks each shot set in that place with `"place": true`. The setting is saved to `out/<slug>/setting.txt` and `shots.json`, and added to the picture request of only those shots, so the room stops changing between pictures. Shots about a number, a money flow or a comparison get none. To control it yourself, edit `setting.txt` and run `python -m pipeline shots <slug>`, or put `"setting"` in `brief.json` (it wins over the file). Delete `setting.txt` to have a new one written. Videos built before this have no setting and are drawn as before.
+
 ## 6. Review and approve
 
 ```bash
@@ -350,6 +352,7 @@ python -m pipeline trends --apply 2    # apply proposal 2 from the latest report
 
 - **Script shape:** a hook about the viewer ("you") with a surprising number, the video's question within about 30 seconds, no channel intro, the video, and one like-and-subscribe sentence naming the channel as the last line. Never ask for the subscribe in the middle.
 - **Three hooks:** every script has a hook at the start, in the middle (about the halfway mark, a question or twist the second half pays off) and at the end (a last question or pointer to the next video, just before the subscribe line). The rule check warns when the middle or end hook is missing.
+- **Retention rules** (from the niche research prompt, see Retention rules in `voice.md`): a real question stays open at all times and each answer opens the next, something real changes at the halfway mark, no filler, no recap, and the video ends right after the closing answer. The rule check warns, and never blocks, when about 80 seconds pass with nothing open, when two sentences say the same thing, or when a paragraph is a "here is the recap". It is a rough cue (a question mark or a phrase like "until" counts as open), so it finds long dead stretches; it cannot judge whether a question is a good one.
 - **Claims:** no figure without a source or an "estimate" tag. The title, thumbnail text and angle must not claim more than the numbers show. The fact-check covers the script; the quality check covers the title, thumbnail text and description opening.
 - **Never** paste an API key into chat. Keys live only in `.env` on your Mac.
 - **Approve** only after you have watched the exact video. If you change any file after approving, approve again.

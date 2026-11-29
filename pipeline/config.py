@@ -85,6 +85,15 @@ SECTION_MIN_SECONDS = float(env("SECTION_MIN_SECONDS", "40"))  # a color lasts a
 def style_suffix(background: str = "") -> str:
     """The style text added to every picture request; background is the shot's own color phrase, if it has one."""
     return IMAGE_STYLE_TEMPLATE.format(background=background or DEFAULT_BACKGROUND)
+
+
+def picture_prompt(scene: str, setting: str = "", background: str = "") -> str:
+    """The full request for one picture: the shot's scene, then the video's one fixed setting (only for shots set in that place), then the style.
+    Built at request time from the shot's own fields, so an edited scene or setting in shots.json is what gets drawn."""
+    place = f"Setting (the same place in every picture that shows it; do not change the layout, props or lighting): {setting}\n\n" if setting else ""
+    return f"{scene}\n\n{place}{style_suffix(background)}"
+
+
 # Each image stays on screen for at least this long. Lower = more images = more cost.
 # 8 s after a fast first minute is roughly 85 to 95 images per 10-minute video, about $1.55.
 MIN_SHOT_SECONDS = float(env("MIN_SHOT_SECONDS", "8"))

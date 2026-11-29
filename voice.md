@@ -33,6 +33,17 @@ Every prompt in this pipeline includes this file. Change the channel's voice her
 10. **Profit potential:** an optimistic and a realistic scenario, with worked numbers, framed as illustrations.
 11. **End hook and close:** answer the opening question, then a line that calls back to the start hook, then point to **one specific earlier video by name** from "Published videos" below and give one reason this viewer will want it ("If cheap prices surprised you here, my video on who really pays for Costco's cheap prices shows how much of its profit comes from the membership card. It's on your screen now."). The end screen shows that video, so the line must name the same one. After that, one final sentence: "If this was useful, like the video, subscribe to Who Pays Who, and tell me in the comments which business I should break down next." Vary the wording, but it is one sentence, it is the last thing in the script, it names the channel, and it asks viewers to suggest the next business in the comments. The subscribe ask appears nowhere else, never mid-video.
 
+## Retention rules (apply to every script)
+
+These come from the niche-flipping research prompt and are checked by the script rule check as warnings. They sharpen the story arc above; they do not replace it.
+
+- **An open loop at all times.** From the first minute to the closing answer, one real question stays unanswered ("who actually keeps the money?", "what does the fee really pay for?"). It must be a real gap the numbers will fill, never a fake cliffhanger the next sentence drops.
+- **Answer, then replace.** Every time an important question is answered, the answer opens the next one (the card pays the bank, and now the question is who pays the card). Never let about 80 seconds pass with nothing open.
+- **Something changes at the halfway mark.** The middle hook is a real change, not a teaser: a second party enters the money flow, a number reverses what the viewer assumed, or the cost turns out to sit somewhere else. The second half must not feel like the first half with new figures.
+- **No filler.** Every sentence adds a fact, a consequence, a number's meaning or tension. No restating the last sentence in new words, no "as we saw", and no recap of the sections just covered. Reach the length with new, sourced material.
+- **A small payoff in every part,** a real number, a surprising cost or a myth tested, and keep only the closing answer for the end.
+- **End fast.** Once the opening question is answered, give the callback line, the pointer to the earlier video and the subscribe line, and stop. Nothing new after the closing answer.
+
 ## Techniques every script uses
 
 - **Worked math out loud,** with round numbers ("$30,000 a month in costs at $89 a member means about 337 members just to break even").

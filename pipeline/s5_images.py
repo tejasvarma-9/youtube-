@@ -171,7 +171,7 @@ def _run_openai(video: Video, todo: list[dict], out_dir: Path) -> None:
 
 def _prompt(shot: dict) -> str:
     """Built from the scene at request time, so an edited scene in shots.json is what gets drawn."""
-    return f"{shot['scene']}\n\n{config.style_suffix(shot.get('background', ''))}"
+    return config.picture_prompt(shot["scene"], shot.get("setting", ""), shot.get("background", ""))
 
 
 def run(video: Video, stub: bool = False, sync: bool = False) -> None:

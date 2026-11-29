@@ -61,8 +61,8 @@ def llm_answer(kind: str, ctx: dict) -> str:
         shots = []
         for shot in ctx.get("shots", []):
             first = shot["text"].split(".")[0][:90]
-            shots.append({"id": shot["id"], "scene": f"A stick figure in an office hallway next to a vending machine, with a big sign reading \"{first.upper()}\"."})
-        return "===JSON===\n" + json.dumps({"character_description": "Bob: a round-headed stick figure with a green cap and a clipboard.", "shots": shots}) + "\n===END==="
+            shots.append({"id": shot["id"], "place": True, "scene": f"A stick figure in an office hallway next to a vending machine, with a big sign reading \"{first.upper()}\"."})
+        return "===JSON===\n" + json.dumps({"setting": "A plain office hallway with a long grey carpet, one tall vending machine on the left wall and a single window at the far end, soft overhead light.", "character_description": "Bob: a round-headed stick figure with a green cap and a clipboard.", "shots": shots}) + "\n===END==="
     if kind == "shorts":
         import re as _re
         bad = _re.compile(r"^\s*(and|but|so|then|now|that|this|it|they|which|these|those|also)\b", _re.I)

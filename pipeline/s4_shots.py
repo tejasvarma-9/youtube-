@@ -114,6 +114,23 @@ def _sections(raw, shots: list[dict]) -> list[dict]:
         return []
 
 
+def video_setting(video: Video, result: dict) -> str:
+    """The one fixed place a video keeps returning to, or "" when it isn't set in one place.
+
+    First match wins: "setting" in brief.json, then a hand-edited setting.txt in the video's folder, then the one the
+    shot writer proposed (saved to setting.txt so a re-run of `shots` keeps it; delete the file to get a new one)."""
+    explicit = (video.brief().get("setting") or "").strip()
+    if explicit:
+        return " ".join(explicit.split())
+    f = video.dir / "setting.txt"
+    if f.exists() and f.read_text().strip():
+        return " ".join(f.read_text().split())
+    proposed = " ".join(str(result.get("setting") or "").split())
+    if proposed:
+        f.write_text(proposed + "\n")
+    return proposed
+
+
 def run(video: Video, stub: bool = False) -> None:
     tl = video.read_json("timeline.json")
     shots = group(tl["sentences"], tl["duration"],
@@ -132,12 +149,18 @@ def run(video: Video, stub: bool = False) -> None:
     for s in shots:
         s["scene"] = scenes[s["id"]]
     assign_backgrounds(shots, tl["sentences"])
+    setting = video_setting(video, result)
+    in_place = {int(s["id"]) for s in result.get("shots", []) if s.get("place")}
+    if setting and not in_place:
+        log("  warning: a setting was written but no shot is marked as set in it, so it is not used. Mark shots with \"place\": true in raw/shots_answer.md or drop setting.txt.")
     for s in shots:
-        s["prompt"] = f"{s['scene']}\n\n{config.style_suffix(s.get('background', ''))}"
+        if setting and s["id"] in in_place:
+            s["setting"] = setting
+        s["prompt"] = config.picture_prompt(s["scene"], s.get("setting", ""), s.get("background", ""))
     _attach_cards(video, shots, result)
 
     lengths = [s["end"] - s["start"] for s in shots]
-    out = {"character_description": result.get("character_description", ""), "shots": shots}
+    out = {"character_description": result.get("character_description", ""), "setting": setting, "shots": shots}
     sections = _sections(result.get("sections"), shots)
     if sections:
         out["sections"] = sections

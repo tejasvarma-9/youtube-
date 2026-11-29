@@ -7,6 +7,7 @@ Recurring character: {{CHARACTER}}
 
 For each shot, describe one simple picture that shows the single idea of the narration, readable in one second:
 - Make the one main object large, filling about a third of the frame, so it reads on a phone.
+- Keep one place the same. If the story keeps returning to one physical place (the warehouse, the hotel lobby, the bank branch, the gym), write ONE setting description for it (see "setting" in the output) and mark each shot that shows that place with "place": true. The setting is added to those pictures automatically, so in those scenes do NOT re-describe the room; say only what is new (the figure's pose, the main object, where in the place it is). Shots about an idea, a number, a money flow or a comparison are not set in the place: leave "place" off, and don't invent a room for them.
 - Don't describe the background color: each section's color is added later.
 - One idea per picture: one or two figures and one object or symbol, with lots of empty space. No crowded scenes, shelves full of products or busy backgrounds.
 - Give every figure a clear facial expression and pose that acts out the line (confused with a question mark, surprised, worried, a lightbulb moment, pointing straight at the viewer when the line says "you").
@@ -37,7 +38,9 @@ Sections (optional): group the video into 3 to 6 named parts for an on-screen tr
 {{SHOTS}}
 </shots>
 
+The setting: one sentence of 25 to 45 words describing the place's layout, two or three fixed props or landmarks that can show up in many pictures (a long aisle with tall plain shelves, a round reception desk, one big glass door) and the lighting. No people, no text or signs, no real brand, and no background colour (each section's colour is added later). Use an empty string if the video is not set in one place.
+
 Output only this JSON between the marker lines:
 ===JSON===
-{"character_description": "locked description, or empty", "sections": [], "shots": [{"id": 1, "scene": "..."}, {"id": 2, "scene": "...", "card": {"kind": "counter", "title": "...", "value": "...", "label": "..."}}]}
+{"setting": "the one fixed place, or empty", "character_description": "locked description, or empty", "sections": [], "shots": [{"id": 1, "scene": "...", "place": true}, {"id": 2, "scene": "...", "card": {"kind": "counter", "title": "...", "value": "...", "label": "..."}}]}
 ===END===
