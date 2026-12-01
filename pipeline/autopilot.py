@@ -272,8 +272,8 @@ def apply_meta_fixes(v: Video, verdict: dict | None) -> list[str]:
         field, val = f["field"], f["value"]
         if field == "thumbnail_text":
             val = val.upper()
-        if field == "title" and any("Off template" in x or "characters" in x for x in lint_title(val, "A B")):
-            log(f"[autopilot] skipped the overseer's title \"{val}\": it is off the channel template")
+        if field == "title" and any("characters" in x for x in lint_title(val, "A B")):
+            log(f"[autopilot] skipped the overseer's title \"{val}\": it is too long")
             continue
         if current.get(field) == val or meta.get(field) == val:
             continue

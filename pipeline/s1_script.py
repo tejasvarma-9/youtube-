@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from . import config, llm
 from .common import StageError, Video, fill, log, parse_sections, prompt, voice_profile
-from .lint import lint_script
+from .lint import lint_script, recent_scripts
 
 
 def run(video: Video, stub: bool = False) -> None:
@@ -68,7 +68,7 @@ def _extend(video: Video, words: int) -> None:
 
 def check(video: Video) -> dict:
     """Re-run the rule checks, for example after Tejas edits script.txt by hand."""
-    result = lint_script(video.read_text("script.txt"), video.read_text("facts.txt"))
+    result = lint_script(video.read_text("script.txt"), video.read_text("facts.txt"), recent_scripts(video.slug))
     video.write_json("script_lint.json", result)
     log(f"  script: {result['words']} words, {len(result['errors'])} errors, {len(result['warnings'])} warnings")
     for e in result["errors"]:

@@ -348,6 +348,19 @@ python -m pipeline trends --apply 2    # apply proposal 2 from the latest report
   A classic `AIza...` key in `.env` as `YOUTUBE_API_KEY` also works, if your account can still make one. Free either way: one run uses about 1,500 of the 10,000 quota units a day. Never paste keys or tokens in chat.
 - **Output:** `out/_crew/trends_<date>.md` (read this), `trends_<date>.json`, and the thumbnails and raw data in `out/_crew/trends/<date>/`.
 
+## Keeping the channel original (for monetization)
+
+Checked against YouTube's own help pages on 2026-12-01; re-check before relying on it, because the rules change.
+
+- **Thresholds.** Ads need 1,000 subscribers and 4,000 public long-form watch hours in the last 12 months. For new creators the watch-hour bar becomes 8,000 on 1 February 2027 (existing partners are not affected). The 500-subscriber tier (3,000 watch hours, 3 uploads in 90 days) unlocks fan funding and shopping, not ad revenue. Studio's Earn tab shows your progress.
+- **The policy risk is repetition, not AI.** YouTube asks that monetized content is not "mass-produced, generic, repetitive or manipulative", and says this applies regardless of how it was made. AI voices and faceless videos are allowed; many videos with the same title formula and the same layout are what a reviewer would flag.
+- **What the pipeline does about it.**
+  - Titles rotate between shapes (`voice.md`, Titles). The rule check warns when a title has the same shape as two of your last three, or reuses a closing phrase like "(It's Not What You Think)". The metadata writer is told your recent titles and asked for three different shapes.
+  - Scripts choose a story shape (`voice.md`, Story shapes). The rule check warns when four or more middle paragraphs open the same way as a recent video's. The start hook, the welcome line, the middle hook, the original element and the ending stay the same on purpose.
+  - `REVIEW.md` reminds you to answer YouTube's "altered or synthetic content" upload question honestly (this channel uses an AI voice and AI-drawn pictures).
+- **Pace.** A new video every two or three days with the same look is the pattern to avoid. If you have to choose, publish fewer, more different videos, and keep one clearly original element in each (a calculation, a comparison, a conclusion the sources support).
+- **Not checked by code:** whether a video is original enough in substance. That stays your judgement at review.
+
 ## Rules to remember
 
 - **Script shape:** a hook about the viewer ("you") with a surprising number, the video's question within about 30 seconds, no channel intro, the video, and one like-and-subscribe sentence naming the channel as the last line. Never ask for the subscribe in the middle.

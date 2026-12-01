@@ -9,7 +9,7 @@ import hashlib
 
 from . import config, llm, trends
 from .common import StageError, Video, extract_json, fill, fmt_ts, log, prompt, voice_profile
-from .lint import lint_title, validate_chapters
+from .lint import lint_title, recent_titles, validate_chapters
 
 
 OVERRIDES = "metadata_overrides.json"
@@ -40,8 +40,9 @@ def update_override_if_set(video: Video, field: str, value: str) -> None:
         set_override(video, field, value)
 
 
-def _on_template(title: str) -> bool:
-    return not any("Off template" in p or "characters" in p for p in lint_title(title, "A B"))
+def _title_ok(title: str) -> bool:
+    """A usable title: short enough (the shape is a choice, not a rule; repeats only warn)."""
+    return not any("characters" in p for p in lint_title(title, "A B"))
 
 
 def run(video: Video, stub: bool = False) -> None:
@@ -63,7 +64,8 @@ def run(video: Video, stub: bool = False) -> None:
     else:
         text = fill(prompt("metadata.md"), VOICE=voice_profile(), TIMED_SCRIPT=timed, SOURCES=video.read_text("sources.txt"),
                     NOTES=video.brief().get("notes") or "(none)",
-                    TRENDS=trends.writer_notes(stub))
+                    TRENDS=trends.writer_notes(stub),
+                    RECENT_TITLES="; ".join(recent_titles(video.slug)) or "(none yet)")
         answer = llm.ask(text, "metadata", stub=stub, context={"sentence_count": len(sents)})
         video.path("raw", "metadata_answer.md").write_text(answer)
         meta = extract_json(answer)
@@ -84,17 +86,17 @@ def run(video: Video, stub: bool = False) -> None:
         chapters[0]["start"] = 0.0
     meta["chapters"] = chapters
     ov = overrides(video)
-    if "title" not in ov and not _on_template(meta["title"]):
-        better = next((t for t in meta.get("title_options", []) if _on_template(t)), None)
+    if "title" not in ov and not _title_ok(meta["title"]):
+        better = next((t for t in meta.get("title_options", []) if _title_ok(t)), None)
         if better:
-            log(f"  title off the channel template; using the option \"{better}\" instead")
+            log(f"  title too long; using the option \"{better}\" instead")
             meta["title"] = better
     for k, val in ov.items():
         if meta.get(k) != val:
             log(f"  {k} from {OVERRIDES}: {val}")
         meta[k] = val
     meta["chapter_problems"] = validate_chapters(chapters, tl["duration"])
-    meta["title_problems"] = lint_title(meta["title"], meta["thumbnail_text"])
+    meta["title_problems"] = lint_title(meta["title"], meta["thumbnail_text"], recent_titles(video.slug))
     meta["thumbnail_text"] = meta["thumbnail_text"].upper()
 
     description = build_description(meta, video.read_text("sources.md"))

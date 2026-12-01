@@ -11,7 +11,7 @@ from unittest import mock
 
 from pipeline import cli, config, s3_voiceover, s6_assemble
 from pipeline.common import extract_json, parse_sections, sentences_with_paragraphs, split_sentences
-from pipeline.lint import lint_script, lint_title, validate_chapters
+from pipeline.lint import lint_script, lint_title, recent_scripts, recent_titles, validate_chapters
 from pipeline.s4_shots import group
 from pipeline.s6_assemble import caption_chunks
 
@@ -112,7 +112,8 @@ class LintTests(unittest.TestCase):
         self.assertEqual(lint_title("Who Really Pays for Costco's Cheap Prices?", "THE $60 MEMBERSHIP TRICK"), [])
         problems = lint_title("Who Really Pays for Costco Memberships?", "COSTCO MEMBERSHIPS MONEY")
         self.assertTrue(any("repeats the title" in p for p in problems))
-        self.assertTrue(any("Off template" in p for p in lint_title("How Costco Makes Money", "THE $60 TRICK")))
+        # the title shape is a choice now, not a rule: a "How ..." title is fine on its own
+        self.assertEqual(lint_title("How Costco Makes Money", "THE $60 TRICK"), [])
 
     def test_chapters(self):
         ok = [{"start": 0, "title": "a"}, {"start": 40, "title": "b"}, {"start": 90, "title": "c"}]
@@ -153,6 +154,57 @@ class RetentionLintTests(unittest.TestCase):
         self.assertTrue(any("recap" in m for m in msgs))
         no_recap = paras[:-3] + ["So the card is the profit.", paras[-2], paras[-1]]
         self.assertFalse(any("recap" in m for m in self._warnings(no_recap, "Filler")))
+
+
+class VarietyLintTests(unittest.TestCase):
+    """Titles and scripts that copy the last few videos are flagged (YouTube rejects templated, mass-produced channels)."""
+
+    def test_same_title_shape_as_two_recent_titles_is_flagged(self):
+        recent = ["Who Really Pays for Netflix?", "Who Really Pays for Costco's Prices?", "How Stock Trading Actually Works"]
+        problems = lint_title("Who Really Pays for Your Gym?", "THE $9 TRAP", recent)
+        self.assertTrue(any(p.startswith("Same shape") for p in problems))
+
+    def test_a_different_shape_is_not_flagged(self):
+        recent = ["Who Really Pays for Netflix?", "Who Really Pays for Costco's Prices?", "How Stock Trading Actually Works"]
+        self.assertEqual(lint_title("Where Your Netflix Fee Really Goes", "THE $9 SPLIT", recent), [])
+        self.assertEqual(lint_title("Who Gets Rich When a Company Goes Public?", "52 CENTS VS $83", recent), [])
+
+    def test_the_stock_closing_phrase_is_flagged_when_reused(self):
+        recent = ["How Stock Trading Actually Works (It's Not What You Think)"]
+        problems = lint_title("The Real Cost of Flying (It's Not What You Think)", "THE $9 FEE", recent)
+        self.assertTrue(any("closing phrase" in p for p in problems))
+        self.assertFalse(any("closing phrase" in p for p in lint_title("The Real Cost of Flying", "THE $9 FEE", recent)))
+
+    def test_the_same_title_is_not_compared_with_itself(self):
+        t = "Who Really Pays for Netflix?"
+        self.assertEqual(lint_title(t, "THE $9 FEE", [t, t, t]), [])
+
+    def test_middle_paragraphs_that_open_alike_are_flagged(self):
+        def script(openers):
+            paras = ["Hook. A question?", "Welcome to Who Pays Who."] + [f"{o} " + "plain " * 20 + "." for o in openers] + ["Answer.", "Outro."]
+            return "\n\n".join(paras)
+        old = script(["Here is the", "Now the", "That means the", "The catch is", "So what happens"])
+        same = script(["Here is the", "Now the", "That means the", "The catch is", "Why it matters"])
+        other = script(["Picture one buyer", "Her broker takes", "The exchange keeps", "Nobody tells her", "Then the fee"])
+        self.assertTrue(any(w.startswith("Structure:") for w in lint_script(same, "", {"old": old})["warnings"]))
+        self.assertFalse(any(w.startswith("Structure:") for w in lint_script(other, "", {"old": old})["warnings"]))
+
+    def test_recent_videos_are_read_from_the_output_folder_newest_first_skipping_itself_and_scratch(self):
+        import os
+        import time
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        now = time.time()
+        for i, (slug, title) in enumerate([("a", "Title A"), ("b", "Title B"), ("c", "Title C"), ("_scratch", "Skip me"), ("me", "My title")]):
+            d = tmp / slug
+            d.mkdir()
+            (d / "metadata.json").write_text(json.dumps({"title": title}))
+            (d / "script.txt").write_text(f"script {slug}")
+            os.utime(d / "metadata.json", (now + i, now + i))
+            os.utime(d / "script.txt", (now + i, now + i))
+        with mock.patch.object(config, "OUT", tmp):
+            self.assertEqual(recent_titles("me", 2), ["Title C", "Title B"])
+            self.assertEqual(list(recent_scripts("me", 2)), ["c", "b"])
 
 
 class TimingTests(unittest.TestCase):

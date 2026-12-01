@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 from . import config
@@ -180,7 +181,7 @@ def _retention(script: str) -> list[str]:
     return out
 
 
-def lint_script(script: str, facts: str) -> dict:
+def lint_script(script: str, facts: str, others: dict[str, str] | None = None) -> dict:
     errors, warnings = [], []
     words = word_count(script)
     minutes = words / 180
@@ -215,6 +216,7 @@ def lint_script(script: str, facts: str) -> dict:
     warnings += opening_warnings
     warnings += _hooks(script)
     warnings += _retention(script)
+    warnings += _skeleton(script, others)
 
     fact_numbers = _numbers(facts)
     missing = sorted(_numbers(script) - fact_numbers, key=lambda s: float(s) if s.replace(".", "").isdigit() else 0)
@@ -228,15 +230,93 @@ def lint_script(script: str, facts: str) -> dict:
     return {"words": words, "errors": errors, "warnings": warnings}
 
 
-def lint_title(title: str, thumb_text: str) -> list[str]:
-    """Title and thumbnail text checked as a pair."""
+def _recent(name: str, exclude: str, n: int) -> list[tuple[str, "pathlib.Path"]]:
+    """The n most recently built other videos that have this file: (slug, path), newest first."""
+    found = []
+    for p in config.OUT.glob("*/" + name):
+        slug = p.parent.name
+        if slug == exclude or slug.startswith(("_", "zz-")):
+            continue
+        found.append((p.stat().st_mtime, slug, p))
+    return [(slug, p) for _, slug, p in sorted(found, reverse=True)[:n]]
+
+
+def recent_titles(exclude: str = "", n: int = 3) -> list[str]:
+    """Titles of the last n other videos (from their metadata.json, hand edits included)."""
+    out = []
+    for _, p in _recent("metadata.json", exclude, n):
+        try:
+            title = json.loads(p.read_text()).get("title", "")
+        except (OSError, ValueError):
+            continue
+        if title:
+            out.append(title)
+    return out
+
+
+def recent_scripts(exclude: str = "", n: int = 2) -> dict[str, str]:
+    """Scripts of the last n other videos, by slug."""
+    out = {}
+    for slug, p in _recent("script.txt", exclude, n):
+        try:
+            out[slug] = p.read_text()
+        except OSError:
+            continue
+    return out
+
+
+def _shape(title: str) -> str:
+    """A title's shape: its first word ("how", "where", "the"), or the first two for "who ..." titles."""
+    w = re.findall(r"[a-z']+", title.lower())
+    if not w:
+        return ""
+    return " ".join(w[:2]) if w[0] == "who" else w[0]
+
+
+_FORMULA = re.compile(r"it'?s not (?:what|who) you think", re.I)
+
+
+def _title_repeats(title: str, recent: list[str]) -> list[str]:
+    """Warn when a title copies the shape or the stock closing phrase of recent ones."""
+    me = title.strip().lower()
+    recent = [t for t in recent if t and t.strip().lower() != me]
+    out = []
+    same = [t for t in recent if _shape(t) == _shape(title)]
+    if len(same) >= 2:
+        out.append(f"Same shape as {len(same)} of your last {len(recent)} titles (\"{same[0]}\"): vary it "
+                   "(see Titles in voice.md).")
+    if _FORMULA.search(title) and any(_FORMULA.search(t) for t in recent):
+        out.append("The closing phrase \"it's not what/who you think\" was used in a recent title; "
+                   "say something specific about this video instead.")
+    return out
+
+
+def _openers(script: str) -> set[str]:
+    """First three words of each middle paragraph (the fixed opening and ending paragraphs are left out)."""
+    paras = [p for p in script.split("\n\n") if p.strip()]
+    return {" ".join(re.findall(r"[a-z']+", p.lower())[:3]) for p in paras[2:-2]} - {""}
+
+
+def _skeleton(script: str, others: dict[str, str] | None) -> list[str]:
+    """Warn when four or more middle paragraphs open the same way as a recent video's."""
+    mine = _openers(script)
+    out = []
+    for slug, text in (others or {}).items():
+        shared = mine & _openers(text)
+        if len(shared) >= 4:
+            out.append(f"Structure: {len(shared)} middle paragraphs open the same way as '{slug}' "
+                       f"({', '.join(sorted(shared)[:3])}...). Use a different story shape (see Story shapes in voice.md).")
+    return out
+
+
+def lint_title(title: str, thumb_text: str, recent: list[str] | None = None) -> list[str]:
+    """Title and thumbnail text checked as a pair. `recent` is the last few titles, to catch repeats."""
     problems = []
     if len(title) > 60:
         problems.append(f"Title is {len(title)} characters; keep it under 60 so it isn't cut off.")
     if len(title) > 40 and not re.search(r"\b[A-Z][a-z]+", title[:40]):
         problems.append("The subject should appear in the first 40 characters.")
-    if not re.match(r"who really pays for\b", title.strip(), re.I):
-        problems.append("Off template: every title should start \"Who Really Pays for\" (see Titles in voice.md).")
+    problems += _title_repeats(title, recent or [])
     if re.search(r"so you want to own", title, re.I):
         problems.append("\"So You Want to Own\" is another channel's format.")
     if re.search(r"[!]{2,}|\b(SHOCKING|INSANE|YOU WON'T BELIEVE)\b", title, re.I):

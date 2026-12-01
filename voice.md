@@ -33,6 +33,18 @@ Every prompt in this pipeline includes this file. Change the channel's voice her
 10. **Profit potential:** an optimistic and a realistic scenario, with worked numbers, framed as illustrations.
 11. **End hook and close:** answer the opening question, then a line that calls back to the start hook, then point to **one specific earlier video by name** from "Published videos" below and give one reason this viewer will want it ("If cheap prices surprised you here, my video on who really pays for Costco's cheap prices shows how much of its profit comes from the membership card. It's on your screen now."). The end screen shows that video, so the line must name the same one. After that, one final sentence: "If this was useful, like the video, subscribe to Who Pays Who, and tell me in the comments which business I should break down next." Vary the wording, but it is one sentence, it is the last thing in the script, it names the channel, and it asks viewers to suggest the next business in the comments. The subscribe ask appears nowhere else, never mid-video.
 
+## Story shapes (vary the middle; the hooks, welcome line and ending stay)
+
+The 11-step arc above is one shape, the money walkthrough. Using it for every video makes the channel look templated. Choose the shape that suits the topic, and do not use the one the last video used:
+
+- **Money walkthrough:** the arc above (reframe, cost and structure, mechanism, hidden costs, risk, countdown).
+- **One transaction, followed:** take one purchase, one trade or one paycheck and follow each dollar to the person who ends up with it.
+- **Myth against fact:** state the belief most viewers hold, test it with one sourced number at a time, and reach a verdict they could repeat.
+- **Then and now / timeline:** how the same flow of money worked before and works now, and what changed it.
+- **Two cases side by side:** the same question answered for two companies, countries or people, with the difference explained.
+
+Whatever the shape: the start hook, the question with the welcome line, the middle hook, the one original element, the retention rules and the final subscribe sentence all stay. The rule check warns if four or more middle paragraphs open the same way as a recent video's.
+
 ## Retention rules (apply to every script)
 
 These come from the niche-flipping research prompt and are checked by the script rule check as warnings. They sharpen the story arc above; they do not replace it.
@@ -77,12 +89,20 @@ These come from the niche-flipping research prompt and are checked by the script
 
 ## Titles
 
-Every title uses one template, so viewers and YouTube learn what the channel is (both channels we studied, Neon Rush and Ink Explainer, use one question template on almost every video):
+Titles rotate between a few shapes. Fifteen videos in two months with one repeated formula reads as templated, mass-produced content to YouTube's reviewers (the monetization policies reject content that is "mass-produced, generic, repetitive or manipulative"), and the channel's one big hit did not use the old template. The channel is recognised by its voice and its question, not by one fixed sentence.
 
-- **Who Really Pays for ___?**, where ___ is the thing the viewer pays for, said the way they would say it ("Your Netflix Subscription", "Costco's Cheap Prices", "Your Spotify Premium").
-- Add a number from the fact list when it makes the question sharper and the facts support it exactly (put the exact fact-list figure inside the question, next to the thing it prices). Never round a number up or state it more strongly than the facts.
+Shapes (pick the one that fits the video's question):
+- **Who Really Pays for ___?** where ___ is the thing the viewer pays for ("Your Netflix Subscription", "Costco's Cheap Prices"). Our signature question; use it when the video really is about who funds something.
+- **How ___ Actually Works / Makes Money** ("How Stock Trading Actually Works"). Best for broad beginner questions people search for.
+- **Where Your ___ Really Goes** (a payment broken into who gets each slice).
+- **Who Gets ___ When ___?** or **Who Wins When ___?** (when the video is about who benefits).
+- **The $N ___ Behind ___**, only with a figure from the fact list.
 
-Keep titles under 60 characters with the subject in the first 40. Thumbnail text never repeats the title's words. Variety comes from the subject and the thumbnail, not from changing the template.
+Rules:
+- No more than two of any four consecutive titles share a shape, and never the same shape three times in a row. The rule check warns when a title repeats the shape of two of your last three.
+- Do not reuse a closing phrase ("(It's Not What You Think)", "It's Not Who You Think") in two recent titles. Say something specific about this video instead.
+- Add a number from the fact list when it makes the title sharper and the facts support it exactly. Never round a number up or state it more strongly than the facts, whatever the shape.
+- Keep titles under 60 characters with the subject in the first 40. Thumbnail text never repeats the title's words. A title never promises more than the video shows.
 
 ## Published videos
 

@@ -109,6 +109,9 @@ def run(video: Video, stub: bool = False) -> None:
         "- [ ] The original angle is clear in the first minute.",
         "- [ ] Nothing reads as financial advice.",
         "- [ ] Title, thumbnail and description are right.",
+        "- [ ] The title is not the same shape as your last three videos (see Warnings above).",
+        "- [ ] In YouTube Studio's upload questions, answer the \"altered or synthetic content\" question honestly "
+        "(this channel uses an AI voice and AI-drawn pictures).",
         "",
         "Approve with:",
         "",
