@@ -149,8 +149,9 @@ def _stack(d, c, p):
     for i, (s, v) in enumerate(zip(segs, vals)):
         w = (x1 - x0) * v / total
         end = min(x + w, x0 + (x1 - x0) * reveal)
-        if end > x:
-            d.rectangle((x + 4, y0 + 4, end - 2 if end < x + w else end - 4, y1 - 4), fill=SEG_COLORS[i % len(SEG_COLORS)])
+        right = end - 2 if end < x + w else end - 4
+        if right >= x + 4:  # a sliver a few pixels wide has nothing to fill yet
+            d.rectangle((x + 4, y0 + 4, right, y1 - 4), fill=SEG_COLORS[i % len(SEG_COLORS)])
         if i and end > x:
             d.line((x, y0, x, y1), fill=INK, width=6)
         if reveal * (x1 - x0) + x0 > x + w * 0.5:
